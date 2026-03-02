@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling >= 1.29.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cowrida"
+version = "0.1"
+dynamic = ["version"]
+dependencies = [
+  "paramiko",
+]
+description = "Dead simple SSH honeypot."
+readme = "README.md"
+license = "WTFPL"
+authors = [
+  {name = "Hippolyte Chauvin", email = ""},
+  {name = "Jérémy Primard", email = "jeremymosas@gmail.com"},
+  {name = "Timothé Taboadat", email = ""},
+  {name = "Timothé Recourat", email = ""}
+]
