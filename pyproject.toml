@@ -5,7 +5,6 @@ build-backend = "hatchling.build"
 [project]
 name = "cowrida"
 version = "0.1"
-dynamic = ["version"]
 dependencies = [
   "paramiko",
 ]
@@ -18,3 +17,6 @@ authors = [
   {name = "Timothé Taboadat", email = ""},
   {name = "Timothé Recourat", email = ""}
 ]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
