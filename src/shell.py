@@ -1,12 +1,15 @@
 from cmd import Cmd
 
+
 class Shell(Cmd):
-    intro='Custom SSH Shell'
-    use_rawinput=False
-    prompt='My Shell> '
+    intro = 'Custom SSH Shell'
+    use_rawinput = False
+    prompt = 'My Shell> '
 
     def __init__(self, stdin=None, stdout=None):
-        super(Shell, self).__init__(completekey='tab', stdin=stdin, stdout=stdout)
+        super(Shell, self).__init__(
+            completekey='tab', stdin=stdin, stdout=stdout
+        )
 
     def print(self, value):
         if self.stdout and not self.stdout.closed:
