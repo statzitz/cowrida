@@ -6,7 +6,12 @@ let
 in
 mkShell {
   packages = with python.pkgs; [
+    # tools
     python
+    ruff
+
+    # python libs
     paramiko
+    docker
   ];
 }
