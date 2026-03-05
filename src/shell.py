@@ -17,7 +17,7 @@ class Shell(Cmd):
             self.stdout.flush()
 
     def printline(self, value):
-        self.print(value + '\n')
+        self.print(value + '\r\n')
 
     def do_greet(self, arg):
         if arg:
@@ -30,4 +30,4 @@ class Shell(Cmd):
         return True
 
     def emptyline(self):
-        self.print('\n')
+        self.print('\r\n')
