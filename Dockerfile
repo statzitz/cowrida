@@ -1,21 +1,26 @@
-FROM python:3.14-alpine
-WORKDIR /usr/local
+FROM docker.io/library/python:3.14-alpine
 
-COPY ./ ./cowrida
-RUN pip install ./cowrida
-EXPOSE 2026
+RUN apk upgrade --no-cache
 
-RUN apk update
-RUN apk upgrade
-RUN apk add openssh-keygen docker
+RUN apk add --no-cache docker openssh-keygen
 
-RUN adduser -S viyurz
-RUN addgroup -S viyurz
-RUN chown viyurz:viyurz -R cowrida
-USER viyurz
+COPY pyproject.toml README.md /usr/local/cowrida/
+COPY src/ /usr/local/cowrida/src/
 
 WORKDIR /usr/local/cowrida
+
+RUN pip install .
+
 RUN ssh-keygen -f id_rsa -t rsa
 
+RUN adduser -D cowrida
+
+RUN chown cowrida id_rsa
+
+USER cowrida
+
+EXPOSE 2026
+
+ENV PYTHONUNBUFFERED=1
 
 CMD ["python", "src/main.py"]
