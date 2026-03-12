@@ -79,7 +79,7 @@ class Server:
         while self._is_running.is_set():
             try:
                 self._socket.listen()
-                client, addr = self._socket.accept()
+                client, _addr = self._socket.accept()
                 threading.Thread(
                     target=self.connection_function, args=(client,)
                 ).start()
