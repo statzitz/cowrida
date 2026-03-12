@@ -5,13 +5,13 @@ let
   python = python3;
 in
 mkShell {
-  packages = with python.pkgs; [
+  packages = [
     # tools
     python
     ruff
+    docker
 
     # python libs
-    paramiko
-    docker
+    python.pkgs.paramiko
   ];
 }

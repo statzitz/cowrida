@@ -2,12 +2,18 @@
 Module defining the Server Class, it define a basic ssh server
 """
 
+from __future__ import annotations
 import paramiko
 import socket
 import threading
-from shell import Shell
+import os
 from ssh import Ssh
 from sys import platform
+from docker import Docker
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from subprocess import Popen
 
 
 class Server:
@@ -28,6 +34,7 @@ class Server:
         self._host_key = paramiko.RSAKey.from_private_key_file(
             host_key_file, host_key_file_password
         )
+        self._docker_client = Docker()
 
     def start(self, port: int = 2026, timeout: int = 1) -> None:
         """
@@ -73,9 +80,56 @@ class Server:
             try:
                 self._socket.listen()
                 client, addr = self._socket.accept()
-                self.connection_function(client)
+                threading.Thread(
+                    target=self.connection_function, args=(client,)
+                ).start()
             except TimeoutError:
                 pass
+
+    @staticmethod
+    def _bridge_channel_to_process(
+        channel: paramiko.Channel, process: Popen, terminal: int
+    ) -> None:
+        """
+        Bridge SSH channel to a subprocess
+        """
+
+        def read_channel(chan: paramiko.Channel, terminal: int) -> None:
+            while True:
+                data = chan.recv(1024)
+                if len(data) == 0:
+                    break
+                os.write(terminal, data)
+
+        def write_channel(
+            chan: paramiko.Channel,
+            terminal: int,
+        ) -> None:
+            while True:
+                data = os.read(terminal, 1024)
+                if len(data) == 0:
+                    break
+                chan.sendall(data)
+
+        def wait_process(
+            process: Popen, channel: paramiko.Channel, terminal: int
+        ) -> None:
+            process.wait()
+            os.close(terminal)
+            channel.close()
+
+        threads = [
+            threading.Thread(target=read_channel, args=(channel, terminal)),
+            threading.Thread(target=write_channel, args=(channel, terminal)),
+            threading.Thread(
+                target=wait_process, args=(process, channel, terminal)
+            ),
+        ]
+
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
 
     def connection_function(self, client: socket) -> None:
         """
@@ -93,12 +147,13 @@ class Server:
 
             channel = session.accept()
             if channel:
-                stdio = channel.makefile('rwU')
-
-                self.client_shell = Shell(stdio, stdio)
-                self.client_shell.cmdloop()
+                terminal, docker_process = self._docker_client.run_container()
+                print('Bridging SSH socket to Docker socket')
+                Server._bridge_channel_to_process(
+                    channel, docker_process, terminal
+                )
 
             session.close()
         # In case the connection is close, it will make an OSError
-        except OSError:
-            print('Connection closed')
+        except OSError as e:
+            print(e)

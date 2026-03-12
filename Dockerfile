@@ -7,7 +7,7 @@ EXPOSE 2026
 
 RUN apk update
 RUN apk upgrade
-RUN apk add openssh-keygen
+RUN apk add openssh-keygen docker
 
 RUN adduser -S viyurz
 RUN addgroup -S viyurz
