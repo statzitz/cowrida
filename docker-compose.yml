@@ -1,7 +1,6 @@
 
 services:
   cowrida:
-    image: cowrida
     build: .
     volumes:
       - /run/docker.sock:/run/docker.sock
