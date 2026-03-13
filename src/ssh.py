@@ -13,10 +13,11 @@ class Ssh(paramiko.ServerInterface):
 
     session_id: str
 
-    def __init__(self, session_id: str) -> None:
+    def __init__(self, config: str, session_id: str) -> None:
         """
         Create an ssh listener with a session_id
         """
+        self.config = config
         self.session_id = session_id
 
     def check_channel_request(self, kind: str, _chanid: int) -> int:
@@ -52,7 +53,24 @@ class Ssh(paramiko.ServerInterface):
         """
         Handle verification of username and password
         """
-        if (username == 'admin') and (password == 'password'):  # noqa: S105
+        if self.config:
+            if self.config.get('allow_user'):
+                username_allowed = self.config.get('allow_user')
+            if self.config.get('allow_password'):
+                password_allowed = self.config.get('allow_password')
+
+        if not username_allowed:
+            username_allowed = ['admin']
+        if not password_allowed:
+            password_allowed = ['password']
+
+        username_check = '*' if '*' in username_allowed else username
+
+        password_check = '*' if '*' in password_allowed else password
+
+        if (username_check in username_allowed) and (
+            password_check in password_allowed
+        ):
             log.log(
                 {
                     'eventid': 'cowrie.login.success',

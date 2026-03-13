@@ -7,6 +7,7 @@ name = "cowrida"
 version = "0.1"
 dependencies = [
   "paramiko",
+  "pyyaml",
 ]
 description = "Dead simple SSH honeypot."
 readme = "README.md"
