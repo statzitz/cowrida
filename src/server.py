@@ -96,11 +96,27 @@ class Server:
         """
 
         def read_channel(chan: paramiko.Channel, terminal: int) -> None:
+            line = bytearray()
+
             while True:
                 data = chan.recv(1024)
                 if len(data) == 0:
                     break
                 os.write(terminal, data)
+
+                for byte in data:
+                    if byte == ord('\r'):
+                        line = line.strip()
+                        if len(line) > 0:
+                            log.log(
+                                {
+                                    'eventid': 'cowrie.command.input',
+                                    'input': line.decode('utf-8'),
+                                }
+                            )
+                        line = bytearray()
+                    else:
+                        line.append(byte)
 
         def write_channel(
             chan: paramiko.Channel,
