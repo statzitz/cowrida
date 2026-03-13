@@ -12,6 +12,7 @@ from ssh import Ssh
 from sys import platform
 from docker import Docker
 from typing import TYPE_CHECKING
+from random import randrange
 
 if TYPE_CHECKING:
     from subprocess import Popen
@@ -89,7 +90,10 @@ class Server:
 
     @staticmethod
     def _bridge_channel_to_process(
-        channel: paramiko.Channel, process: Popen, terminal: int
+        channel: paramiko.Channel,
+        process: Popen,
+        terminal: int,
+        session_id: str,
     ) -> None:
         """
         Bridge SSH channel to a subprocess
@@ -112,6 +116,7 @@ class Server:
                                 {
                                     'eventid': 'cowrie.command.input',
                                     'input': line.decode('utf-8'),
+                                    'session': session_id,
                                 }
                             )
                         line = bytearray()
@@ -153,6 +158,7 @@ class Server:
         Handle the connection of a new ssh client
         """
         try:
+            session_id = f'{randrange(16 ** 13):013x}' # noqa: S311
             session = paramiko.Transport(client)
             session.add_server_key(self._host_key)
 
@@ -164,10 +170,11 @@ class Server:
                     'dst_ip': session.sock.getsockname()[0],
                     'dst_port': session.sock.getsockname()[1],
                     'protocol': 'ssh',
+                    'session': session_id,
                 }
             )
 
-            server = Ssh()
+            server = Ssh(session_id)
             try:
                 session.start_server(server=server)
             except paramiko.SSHException:
@@ -179,6 +186,7 @@ class Server:
                     'eventid': 'cowrie.client.version',
                     'src_ip': session.sock.getpeername()[0],
                     'version': session.remote_version,
+                    'session': session_id,
                 }
             )
 
@@ -187,7 +195,7 @@ class Server:
                 terminal, docker_process = self._docker_client.run_container()
                 print('Bridging SSH socket to Docker socket')
                 Server._bridge_channel_to_process(
-                    channel, docker_process, terminal
+                    channel, docker_process, terminal, session_id
                 )
 
             session.close()

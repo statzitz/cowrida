@@ -11,6 +11,14 @@ class Ssh(paramiko.ServerInterface):
     SSH class
     """
 
+    session_id: str
+
+    def __init__(self, session_id: str) -> None:
+        """
+        Create an ssh listener with a session_id
+        """
+        self.session_id = session_id
+
     def check_channel_request(self, kind: str, _chanid: int) -> int:
         """
         Determine if a channel request will be granted
@@ -50,6 +58,7 @@ class Ssh(paramiko.ServerInterface):
                     'eventid': 'cowrie.login.success',
                     'username': username,
                     'password': password,
+                    'session': self.session_id,
                 }
             )
             return paramiko.AUTH_SUCCESSFUL
@@ -59,6 +68,7 @@ class Ssh(paramiko.ServerInterface):
                 'eventid': 'cowrie.login.failed',
                 'username': username,
                 'password': password,
+                'session': self.session_id,
             }
         )
 
