@@ -21,4 +21,4 @@ def log(data: dict) -> None:
     with Path.open(
         os.getenv('COWRIE_OUTPUT_JSON_FILE', 'cowrie.json'), 'a'
     ) as logfile:
-        logfile.write(json.dumps(data))
+        logfile.write(json.dumps(data) + '\n')
