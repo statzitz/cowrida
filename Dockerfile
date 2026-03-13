@@ -1,7 +1,7 @@
 FROM docker.io/library/python:3.14-alpine
 
+RUN apk update
 RUN apk upgrade --no-cache
-
 RUN apk add --no-cache docker openssh-keygen
 
 COPY pyproject.toml README.md /usr/local/cowrida/
