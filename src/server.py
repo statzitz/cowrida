@@ -120,6 +120,8 @@ class Server:
                                 }
                             )
                         line = bytearray()
+                    elif byte == ord('\x7f'):
+                        line = line[:-1]
                     else:
                         line.append(byte)
 
@@ -158,7 +160,7 @@ class Server:
         Handle the connection of a new ssh client
         """
         try:
-            session_id = f'{randrange(16 ** 13):013x}' # noqa: S311
+            session_id = f'{randrange(16**13):013x}'  # noqa: S311
             session = paramiko.Transport(client)
             session.add_server_key(self._host_key)
 
