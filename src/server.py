@@ -3,6 +3,7 @@ Module defining the Server Class, it define a basic ssh server
 """
 
 from __future__ import annotations
+import log
 import paramiko
 import socket
 import threading
@@ -139,11 +140,31 @@ class Server:
             session = paramiko.Transport(client)
             session.add_server_key(self._host_key)
 
+            log.log(
+                {
+                    'eventid': 'cowrie.session.connect',
+                    'src_ip': session.sock.getpeername()[0],
+                    'src_port': session.sock.getpeername()[1],
+                    'dst_ip': session.sock.getsockname()[0],
+                    'dst_port': session.sock.getsockname()[1],
+                    'protocol': 'ssh',
+                }
+            )
+
             server = Ssh()
             try:
                 session.start_server(server=server)
             except paramiko.SSHException:
                 return
+
+            # remote_version undefined avant de call session.start_server()
+            log.log(
+                {
+                    'eventid': 'cowrie.client.version',
+                    'src_ip': session.sock.getpeername()[0],
+                    'version': session.remote_version,
+                }
+            )
 
             channel = session.accept()
             if channel:
