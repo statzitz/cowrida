@@ -6,4 +6,3 @@ services:
       - /run/docker.sock:/run/docker.sock
     ports:
       - 2026:2026
-    
