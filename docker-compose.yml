@@ -4,5 +4,6 @@ services:
     build: .
     volumes:
       - /run/docker.sock:/run/docker.sock
+      # - ${TPOT_DATA_PATH}/cowrie/log:/home/viyurz/cowrie/log
     ports:
       - 2026:2026

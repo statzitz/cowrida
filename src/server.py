@@ -3,6 +3,7 @@ Module defining the Server Class, it define a basic ssh server
 """
 
 from __future__ import annotations
+import log
 import paramiko
 import socket
 import threading
@@ -11,6 +12,7 @@ from ssh import Ssh
 from sys import platform
 from docker import Docker
 from typing import TYPE_CHECKING
+from random import randrange
 
 if TYPE_CHECKING:
     from subprocess import Popen
@@ -88,18 +90,40 @@ class Server:
 
     @staticmethod
     def _bridge_channel_to_process(
-        channel: paramiko.Channel, process: Popen, terminal: int
+        channel: paramiko.Channel,
+        process: Popen,
+        terminal: int,
+        session_id: str,
     ) -> None:
         """
         Bridge SSH channel to a subprocess
         """
 
         def read_channel(chan: paramiko.Channel, terminal: int) -> None:
+            line = bytearray()
+
             while True:
                 data = chan.recv(1024)
                 if len(data) == 0:
                     break
                 os.write(terminal, data)
+
+                for byte in data:
+                    if byte == ord('\r'):
+                        line = line.strip()
+                        if len(line) > 0:
+                            log.log(
+                                {
+                                    'eventid': 'cowrie.command.input',
+                                    'input': line.decode('utf-8'),
+                                    'session': session_id,
+                                }
+                            )
+                        line = bytearray()
+                    elif byte == ord('\x7f'):
+                        line = line[:-1]
+                    else:
+                        line.append(byte)
 
         def write_channel(
             chan: paramiko.Channel,
@@ -136,21 +160,44 @@ class Server:
         Handle the connection of a new ssh client
         """
         try:
+            session_id = f'{randrange(16**13):013x}'  # noqa: S311
             session = paramiko.Transport(client)
             session.add_server_key(self._host_key)
 
-            server = Ssh()
+            log.log(
+                {
+                    'eventid': 'cowrie.session.connect',
+                    'src_ip': session.sock.getpeername()[0],
+                    'src_port': session.sock.getpeername()[1],
+                    'dst_ip': session.sock.getsockname()[0],
+                    'dst_port': session.sock.getsockname()[1],
+                    'protocol': 'ssh',
+                    'session': session_id,
+                }
+            )
+
+            server = Ssh(session_id)
             try:
                 session.start_server(server=server)
             except paramiko.SSHException:
                 return
+
+            # remote_version undefined avant de call session.start_server()
+            log.log(
+                {
+                    'eventid': 'cowrie.client.version',
+                    'src_ip': session.sock.getpeername()[0],
+                    'version': session.remote_version,
+                    'session': session_id,
+                }
+            )
 
             channel = session.accept()
             if channel:
                 terminal, docker_process = self._docker_client.run_container()
                 print('Bridging SSH socket to Docker socket')
                 Server._bridge_channel_to_process(
-                    channel, docker_process, terminal
+                    channel, docker_process, terminal, session_id
                 )
 
             session.close()

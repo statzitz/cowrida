@@ -20,6 +20,8 @@ RUN delgroup docker
 
 EXPOSE 2026
 
+ENV COWRIE_OUTPUT_JSON_FILE=/home/cowrida/cowrie/log/cowrie.json
+
 ENV PYTHONUNBUFFERED=1
 
 RUN mkdir -p /home/cowrida/cowrie/log
