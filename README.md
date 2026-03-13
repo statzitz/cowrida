@@ -1,6 +1,7 @@
 Cowrida
 ===
 
+see https://git.ahur.ac/ahurac/cowrida
 Dead simple SSH honeypot.
 
 # Features
