@@ -29,6 +29,8 @@ class Server:
         """
         Init of the server class
         """
+        self._config: dict = None
+
         self._is_running = threading.Event()
         self._socket = None
         self.client_shell = None
@@ -38,11 +40,21 @@ class Server:
         )
         self._docker_client = Docker()
 
-    def start(self, port: int = 2026, timeout: int = 1) -> None:
+    def start(
+        self,
+        *,
+        config: dict,
+        port: int = 2026,
+        timeout: int = 1,
+    ) -> None:
         """
         Start the server
         """
         if not self._is_running.is_set():
+            if config:
+                print(f'This is the config currently in use: {config}')
+                self._config = config
+
             self._is_running.set()
 
             self._socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -176,7 +188,7 @@ class Server:
                 }
             )
 
-            server = Ssh(session_id)
+            server = Ssh(self._config, session_id)
             try:
                 session.start_server(server=server)
             except paramiko.SSHException:

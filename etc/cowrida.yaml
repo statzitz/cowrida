@@ -1,0 +1,7 @@
+
+
+allow_user:
+  - "*"
+
+allow_password:
+  - "*"

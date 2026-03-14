@@ -4,6 +4,7 @@ services:
     build: .
     volumes:
       - /run/docker.sock:/run/docker.sock
+      - ./etc/cowrida.yaml:/etc/cowrida.yaml
       # - ${TPOT_DATA_PATH}/cowrie/log:/home/viyurz/cowrie/log
     ports:
       - 2026:2026
