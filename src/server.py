@@ -38,7 +38,7 @@ class Server:
         self._host_key = paramiko.RSAKey.from_private_key_file(
             host_key_file, host_key_file_password
         )
-        self._docker_client = Docker()
+        self.docker_client = Docker()
 
     def start(
         self,
@@ -101,7 +101,7 @@ class Server:
                 pass
 
     @staticmethod
-    def _bridge_channel_to_process(
+    def bridge_channel_to_process(
         channel: paramiko.Channel,
         process: Popen,
         terminal: int,
@@ -142,7 +142,10 @@ class Server:
             terminal: int,
         ) -> None:
             while True:
-                data = os.read(terminal, 1024)
+                try:
+                    data = os.read(terminal, 1024)
+                except OSError:
+                    break # If the terminal is closed by EOF this triggers an OSError
                 if len(data) == 0:
                     break
                 chan.sendall(data)
@@ -166,6 +169,7 @@ class Server:
             thread.start()
         for thread in threads:
             thread.join()
+        channel.transport.close()
 
     def connection_function(self, client: socket) -> None:
         """
@@ -188,7 +192,7 @@ class Server:
                 }
             )
 
-            server = Ssh(self._config, session_id)
+            server = Ssh(self._config, session_id, self)
             try:
                 session.start_server(server=server)
             except paramiko.SSHException:
@@ -206,13 +210,8 @@ class Server:
 
             channel = session.accept()
             if channel:
-                terminal, docker_process = self._docker_client.run_container()
-                print('Bridging SSH socket to Docker socket')
-                Server._bridge_channel_to_process(
-                    channel, docker_process, terminal, session_id
-                )
-
-            session.close()
+                # Keep reference to channel to avoid GC close
+                server.channel = channel
         # In case the connection is close, it will make an OSError
         except OSError as e:
             print(e)
