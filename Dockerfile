@@ -6,6 +6,7 @@ RUN apk add --no-cache docker openssh-keygen
 
 COPY pyproject.toml README.md /usr/local/cowrida/
 COPY src/ /usr/local/cowrida/src/
+COPY etc/cowrida.yaml /etc/cowrida.yaml
 COPY ./entrypoint.sh /
 
 WORKDIR /usr/local/cowrida
@@ -27,8 +28,6 @@ ENV PYTHONUNBUFFERED=1
 RUN mkdir -p /home/cowrida/cowrie/log
 
 RUN chown -R cowrida . /home/cowrida
-
-ENV COWRIE_OUTPUT_JSON_FILE=/home/cowrida/cowrie/log/cowrie.json
 
 ENTRYPOINT ["sh", "/entrypoint.sh"]
 CMD ["python", "src/main.py"]
