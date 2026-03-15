@@ -2,8 +2,16 @@
 The ssh module, this is where everything related to ssh happen
 """
 
+from __future__ import annotations
+
+from threading import Thread
+
 import log
 import paramiko
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from server import Server
 
 
 class Ssh(paramiko.ServerInterface):
@@ -12,13 +20,15 @@ class Ssh(paramiko.ServerInterface):
     """
 
     session_id: str
+    server: Server
 
-    def __init__(self, config: str, session_id: str) -> None:
+    def __init__(self, config: dict, session_id: str, server: Server) -> None:
         """
         Create an ssh listener with a session_id
         """
         self.config = config
         self.session_id = session_id
+        self.server = server
 
     def check_channel_request(self, kind: str, _chanid: int) -> int:
         """
@@ -43,10 +53,40 @@ class Ssh(paramiko.ServerInterface):
         """
         return True
 
-    def check_channel_shell_request(self, _channel: paramiko.Channel) -> bool:
+    def check_channel_exec_request(
+        self, channel: paramiko.Channel, command: bytes
+    ) -> bool:
+        """
+        Determine if a cmd will be provided to the client on the given channel
+        """
+        log.log(
+            {
+                'eventid': 'cowrie.command.input',
+                'input': command.decode('utf-8'),
+                'session': self.session_id,
+            }
+        )
+        terminal, docker_process = self.server.docker_client.run_container(
+            command
+        )
+        print('Bridging SSH socket to Docker socket')
+        Thread(
+            target=self.server.bridge_channel_to_process,
+            args=(channel, docker_process, terminal, self.session_id),
+        ).start()
+        return True
+
+    def check_channel_shell_request(self, channel: paramiko.Channel) -> bool:
         """
         Determine if a shell will be provided to the client on the given channel
         """
+        terminal, docker_process = self.server.docker_client.run_container(b'')
+        print('Bridging SSH socket to Docker socket')
+
+        Thread(
+            target=self.server.bridge_channel_to_process,
+            args=(channel, docker_process, terminal, self.session_id),
+        ).start()
         return True
 
     def check_auth_password(self, username: str, password: str) -> int:

@@ -17,11 +17,32 @@ class Docker:
         Construct class
         """
 
-    def run_container(self) -> (int, subprocess.Popen):
+    def run_container(self, command: bytes) -> (int, subprocess.Popen):
         """
         Start a new container and return a handle for the process
         """
         print('Creating container')
+        if len(command) != 0:
+            process = subprocess.Popen(
+                [
+                    '/usr/bin/docker',
+                    'run',
+                    '--memory=200m',
+                    '--cpus=.05',
+                    '--cpuset-cpus=0-3',
+                    '--rm',
+                    'docker.io/ubuntu:latest',
+                    'bash',
+                    '-c',
+                    command,
+                ],
+                stdout=subprocess.PIPE,
+                stdin=subprocess.DEVNULL,
+                stderr=subprocess.STDOUT,
+                text=False,
+                close_fds=True,
+            )
+            return process.stdout.fileno(), process
         pseudo_term = pty.openpty()
         process = subprocess.Popen(
             [
