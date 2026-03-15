@@ -145,7 +145,7 @@ class Server:
                 try:
                     data = os.read(terminal, 1024)
                 except OSError:
-                    break
+                    break # If the terminal is closed by EOF this triggers an OSError
                 if len(data) == 0:
                     break
                 chan.sendall(data)
