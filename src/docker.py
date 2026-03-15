@@ -27,6 +27,9 @@ class Docker:
             [
                 '/usr/bin/docker',
                 'run',
+                '--memory=200m',
+                '--cpus=.05',
+                '--cpuset-cpus=0-3',
                 '--rm',
                 '-it',
                 'docker.io/ubuntu:latest',
