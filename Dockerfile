@@ -15,7 +15,7 @@ RUN pip install .
 
 RUN ssh-keygen -f id_rsa -t rsa
 
-RUN adduser -D cowrida
+RUN adduser -u 2000 -g 2000 -D cowrida
 
 RUN delgroup docker
 
