@@ -178,6 +178,7 @@ class Server:
         try:
             session_id = f'{randrange(16**13):013x}'  # noqa: S311
             session = paramiko.Transport(client)
+            session.local_version = "SSH-2.0-OpenSSH_8.9p1-3 Ubuntu-4"
             session.add_server_key(self._host_key)
 
             log.log(
