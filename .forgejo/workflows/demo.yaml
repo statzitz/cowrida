@@ -1,0 +1,6 @@
+on: [push]
+jobs:
+  test-runner:
+    runs-on: alpine
+    steps:
+      - run: echo on alpine!
